@@ -54,6 +54,9 @@ if not exist "frontend\dist\index.html" (
 echo [3/3] Starting server...
 echo.
 
+:: Stop any stale server instance on port 8080 before launching
+powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 8080 -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }" >nul 2>&1
+
 :: Run the server and auto-open browser
 python run.py
 

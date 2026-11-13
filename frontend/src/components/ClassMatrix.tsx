@@ -12,7 +12,7 @@ export const ClassMatrix: React.FC<ClassMatrixProps> = ({
   onSelectStudent,
 }) => {
   const [selectedSection, setSelectedSection] = useState<string>('МКТ');
-  const [matrixFilter, setMatrixFilter] = useState<'all' | 'debts' | 'practicums' | 'theory' | 'hw'>('debts');
+  const [matrixFilter, setMatrixFilter] = useState<'all' | 'debts' | 'practicums' | 'tests' | 'theory' | 'hw'>('debts');
   const [searchName, setSearchName] = useState('');
 
   const currentSectionMeta = useMemo(() => {
@@ -134,6 +134,14 @@ export const ClassMatrix: React.FC<ClassMatrixProps> = ({
               Практикумы
             </button>
             <button
+              onClick={() => setMatrixFilter('tests')}
+              className={`px-2.5 py-0.5 rounded-lg font-medium transition-all ${
+                matrixFilter === 'tests' ? 'bg-white text-indigo-700 font-bold shadow-xs' : 'text-slate-600'
+              }`}
+            >
+              Контрольные
+            </button>
+            <button
               onClick={() => setMatrixFilter('theory')}
               className={`px-2.5 py-0.5 rounded-lg font-medium transition-all ${
                 matrixFilter === 'theory' ? 'bg-white text-indigo-700 font-bold shadow-xs' : 'text-slate-600'
@@ -216,6 +224,18 @@ export const ClassMatrix: React.FC<ClassMatrixProps> = ({
                 </>
               )}
 
+              {/* Control Works & Essays headers */}
+              {(matrixFilter === 'all' || matrixFilter === 'tests') && (
+                <>
+                  <th className="p-2 text-center font-bold text-purple-700 bg-purple-50/50 border-r border-slate-200 min-w-[50px]">ТКР</th>
+                  <th className="p-2 text-center font-bold text-blue-700 bg-blue-50/50 border-r border-slate-200 min-w-[50px]">КР</th>
+                  {selectedSection === 'Термодинамика' && (
+                    <th className="p-2 text-center font-bold text-indigo-700 bg-indigo-50/50 border-r border-slate-200 min-w-[60px]">Реферат</th>
+                  )}
+                  <th className="p-2 text-center font-bold text-slate-700 bg-slate-50 border-r border-slate-200 min-w-[50px]">Зачёт</th>
+                </>
+              )}
+
               {/* Section total */}
               <th className="p-2 text-center font-extrabold text-slate-900 bg-slate-100 min-w-[55px]">
                 ИТОГ
@@ -291,6 +311,18 @@ export const ClassMatrix: React.FC<ClassMatrixProps> = ({
                       <td className="p-1.5 text-center border-r border-slate-100">{renderCellBadge(sec.hw_prom1)}</td>
                       <td className="p-1.5 text-center border-r border-slate-100">{renderCellBadge(sec.hw_prom2)}</td>
                       <td className="p-2 text-center font-bold border-r border-slate-100 bg-indigo-50/30">{renderCellBadge(sec.hw_total)}</td>
+                    </>
+                  )}
+
+                  {/* Control Works & Essays */}
+                  {(matrixFilter === 'all' || matrixFilter === 'tests') && (
+                    <>
+                      <td className="p-1.5 text-center border-r border-slate-100 font-bold bg-purple-50/20">{renderCellBadge(sec.summary.tkr)}</td>
+                      <td className="p-1.5 text-center border-r border-slate-100 font-bold bg-blue-50/20">{renderCellBadge(sec.summary.kr)}</td>
+                      {selectedSection === 'Термодинамика' && (
+                        <td className="p-1.5 text-center border-r border-slate-100 font-bold bg-indigo-50/20">{renderCellBadge(sec.summary.referat)}</td>
+                      )}
+                      <td className="p-1.5 text-center border-r border-slate-100">{renderCellBadge(sec.summary.credit)}</td>
                     </>
                   )}
 
