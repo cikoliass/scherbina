@@ -14,6 +14,33 @@ export interface SyncState {
 
 // LocalStorage key for custom API endpoint if user wants to point to another backend
 const API_URL_KEY = 'physics_tracker_api_url';
+const YANDEX_PUBLIC_KEY =
+  'VESG9vwXX67+Wqh1qqbTNbp6eouoOD2Ktk/BhLbJ9oohFg9lIrgzKr8TmDuWrMduq/J6bpmRyOJonT3VoXnDag==';
+const YANDEX_META_URL = `https://cloud-api.yandex.net/v1/disk/public/resources?public_key=${encodeURIComponent(
+  YANDEX_PUBLIC_KEY
+)}`;
+
+async function checkYandexLiveMeta(): Promise<{ modified?: string; md5?: string } | null> {
+  try {
+    const res = await fetch(YANDEX_META_URL, {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+      },
+    });
+    if (res.ok) {
+      const json = await res.json();
+      return {
+        modified: json.modified,
+        md5: json.md5,
+      };
+    }
+  } catch (e) {
+    console.warn('Direct Yandex Disk metadata check failed:', e);
+  }
+  return null;
+}
+
 export const getCustomApiUrl = (): string => {
   return localStorage.getItem(API_URL_KEY) || '';
 };
@@ -86,8 +113,17 @@ export class CourseDataService {
 
       return { data: freshData, updated: true };
     } catch (err: any) {
-      console.warn('Backend fetch failed, using available data:', err.message);
-      // If we already have current data, return it
+      // Backend unavailable (e.g. static hosting on GitHub Pages)
+      // Check Yandex Disk API directly via CORS to get live modification timestamp
+      const liveMeta = await checkYandexLiveMeta();
+      if (liveMeta?.modified) {
+        this.remoteModified = liveMeta.modified;
+        this.currentData = {
+          ...this.currentData,
+          last_modified: liveMeta.modified,
+          md5: liveMeta.md5 || this.currentData.md5,
+        };
+      }
       this.lastChecked = new Date();
       return { data: this.currentData, updated: false };
     }
