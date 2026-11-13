@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useCourseSync } from './hooks/useCourseSync';
 import { Navbar, NavTab } from './components/Navbar';
 import { DashboardOverview } from './components/DashboardOverview';
 import { StudentProfile } from './components/StudentProfile';
 import { ControlWorks } from './components/ControlWorks';
 import { Essays } from './components/Essays';
+import { OralQuestions } from './components/OralQuestions';
 import { ClassMatrix } from './components/ClassMatrix';
 import { CurriculumPlan } from './components/CurriculumPlan';
-import { OralQuestions } from './components/OralQuestions';
 import { SettingsModal } from './components/SettingsModal';
 import { AlertCircle } from 'lucide-react';
 
@@ -27,9 +27,57 @@ export function App() {
   );
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
 
+  // Synchronize state with URL hash and parameters (e.g. #controls, #essays, #student?name=...)
+  const parseUrlState = useCallback(() => {
+    try {
+      const rawHash = window.location.hash.replace(/^#\/?/, '');
+      const [tabPart, queryPart] = rawHash.split('?');
+      const validTabs: NavTab[] = [
+        'dashboard',
+        'student',
+        'controls',
+        'essays',
+        'questions',
+        'matrix',
+        'curriculum',
+      ];
+
+      if (tabPart && validTabs.includes(tabPart as NavTab)) {
+        setActiveTab(tabPart as NavTab);
+      }
+
+      const params = new URLSearchParams(queryPart || window.location.search);
+      const studentParam = params.get('name') || params.get('student');
+      if (studentParam && data?.students) {
+        const decoded = decodeURIComponent(studentParam).toLowerCase();
+        const found = data.students.find(
+          (s) => s.name.toLowerCase() === decoded || s.name.toLowerCase().includes(decoded)
+        );
+        if (found) {
+          setSelectedStudentName(found.name);
+          setActiveTab('student');
+        }
+      }
+    } catch {
+      // ignore parsing errors
+    }
+  }, [data?.students]);
+
+  useEffect(() => {
+    parseUrlState();
+    window.addEventListener('hashchange', parseUrlState);
+    return () => window.removeEventListener('hashchange', parseUrlState);
+  }, [parseUrlState]);
+
+  const handleTabChange = (tab: NavTab) => {
+    setActiveTab(tab);
+    window.location.hash = tab === 'dashboard' ? '' : tab;
+  };
+
   const handleSelectStudent = (studentName: string) => {
     setSelectedStudentName(studentName);
     setActiveTab('student');
+    window.location.hash = `student?name=${encodeURIComponent(studentName)}`;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -42,7 +90,7 @@ export function App() {
         onRefresh={refreshNow}
         secondsAgo={secondsAgo}
         activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        setActiveTab={handleTabChange}
         onOpenSettings={() => setIsSettingsOpen(true)}
         isLiveOnline={isLiveOnline}
       />

@@ -145,20 +145,42 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Real-time Status & Controls */}
           <div className="flex items-center space-x-2 sm:space-x-3">
             <div className="hidden lg:flex flex-col items-end text-xs">
-              <div className="flex items-center space-x-1.5 font-medium">
+              <div
+                className="flex items-center space-x-1.5 font-medium cursor-help"
+                title="Автоматическая проверка новых оценок на Яндекс.Диске каждые 30 секунд"
+              >
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                 </span>
-                <span className="text-emerald-700">Real-Time Sync</span>
+                <span className="text-emerald-700 font-semibold">Синхронизация</span>
                 <span className="text-slate-400">•</span>
                 <span className="text-slate-500">
                   {secondsAgo === 0 ? 'Только что' : `${secondsAgo} сек. назад`}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-500 flex items-center space-x-1">
+              <div
+                className="text-[11px] text-slate-500 flex items-center space-x-1 cursor-help"
+                title="Точное время последнего сохранения файла учителем в Excel на Яндекс.Диске"
+              >
                 <Cloud className="w-3 h-3 text-slate-400" />
-                <span>Диск: {formatModified(data.last_modified)}</span>
+                <span>
+                  Файл учителя:{' '}
+                  <strong className="text-slate-700 font-bold">
+                    {formatModified(data.last_modified)}
+                  </strong>
+                </span>
+              </div>
+            </div>
+
+            {/* Compact indicator on tablet/mobile */}
+            <div className="flex lg:hidden flex-col items-end text-[10px] text-slate-500 pr-1">
+              <div className="flex items-center space-x-1 font-semibold text-emerald-700">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span>{secondsAgo === 0 ? 'Синхр.' : `${secondsAgo}с назад`}</span>
+              </div>
+              <div className="text-[10px] text-slate-400">
+                {data.last_modified ? new Date(data.last_modified).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : ''}
               </div>
             </div>
 
