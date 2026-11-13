@@ -1,8 +1,8 @@
 import React from 'react';
-import { RefreshCw, Cloud, Sliders, HelpCircle } from 'lucide-react';
+import { RefreshCw, Cloud, Sliders, HelpCircle, FileCheck2, BookOpen } from 'lucide-react';
 import { FullCourseData } from '../types';
 
-export type NavTab = 'dashboard' | 'student' | 'questions' | 'matrix' | 'curriculum';
+export type NavTab = 'dashboard' | 'student' | 'controls' | 'essays' | 'questions' | 'matrix' | 'curriculum';
 
 interface NavbarProps {
   data: FullCourseData;
@@ -88,6 +88,28 @@ export const Navbar: React.FC<NavbarProps> = ({
               Карточка ученика
             </button>
             <button
+              onClick={() => setActiveTab('controls')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center space-x-1 ${
+                activeTab === 'controls'
+                  ? 'bg-white text-indigo-700 shadow-xs font-semibold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <FileCheck2 className="w-3.5 h-3.5 text-indigo-500" />
+              <span>Контрольные работы</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('essays')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center space-x-1 ${
+                activeTab === 'essays'
+                  ? 'bg-white text-indigo-700 shadow-xs font-semibold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5 text-purple-500" />
+              <span>Рефераты и проекты</span>
+            </button>
+            <button
               onClick={() => setActiveTab('questions')}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center space-x-1 ${
                 activeTab === 'questions'
@@ -96,7 +118,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <HelpCircle className="w-3.5 h-3.5 text-indigo-500" />
-              <span>Вопросы к устному опросу</span>
+              <span>Вопросы к опросу</span>
             </button>
             <button
               onClick={() => setActiveTab('matrix')}
@@ -183,6 +205,26 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             Карточка ученика
+          </button>
+          <button
+            onClick={() => setActiveTab('controls')}
+            className={`px-3 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-all ${
+              activeTab === 'controls'
+                ? 'bg-indigo-600 text-white font-semibold'
+                : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            Контрольные
+          </button>
+          <button
+            onClick={() => setActiveTab('essays')}
+            className={`px-3 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-all ${
+              activeTab === 'essays'
+                ? 'bg-indigo-600 text-white font-semibold'
+                : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            Рефераты
           </button>
           <button
             onClick={() => setActiveTab('questions')}

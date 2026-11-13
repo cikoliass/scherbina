@@ -3,6 +3,8 @@ import { useCourseSync } from './hooks/useCourseSync';
 import { Navbar, NavTab } from './components/Navbar';
 import { DashboardOverview } from './components/DashboardOverview';
 import { StudentProfile } from './components/StudentProfile';
+import { ControlWorks } from './components/ControlWorks';
+import { Essays } from './components/Essays';
 import { ClassMatrix } from './components/ClassMatrix';
 import { CurriculumPlan } from './components/CurriculumPlan';
 import { OralQuestions } from './components/OralQuestions';
@@ -79,6 +81,20 @@ export function App() {
             data={data}
             selectedStudentName={selectedStudentName}
             onSelectStudent={setSelectedStudentName}
+          />
+        )}
+
+        {activeTab === 'controls' && (
+          <ControlWorks
+            data={data}
+            onSelectStudent={handleSelectStudent}
+          />
+        )}
+
+        {activeTab === 'essays' && (
+          <Essays
+            data={data}
+            onSelectStudent={handleSelectStudent}
           />
         )}
 

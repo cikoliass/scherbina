@@ -13,6 +13,12 @@ from .models import (
     HomeworkScore,
     StudentSectionSummary,
     StudentSectionData,
+    ControlWorkTaskMeta,
+    ControlWorkStudentScore,
+    ControlWorkMeta,
+    StudentControlWorkSummary,
+    EssayGroup,
+    EssayMeta,
     Student,
     ClassStats,
     FullCourseData,
@@ -69,6 +75,318 @@ def _clean_num(val: Any) -> Optional[float]:
         return round(f, 2)
     except ValueError:
         return None
+
+
+CONTROL_SHEET_DEFS = [
+    {
+        "sheet": "ТКР - 1 - МКТ",
+        "id": "tkr-1",
+        "type": "ТКР",
+        "section": "МКТ",
+        "title": "Теоретическая контрольная работа №1: Основы МКТ",
+        "short_title": "ТКР-1 (МКТ)",
+    },
+    {
+        "sheet": "КР - 1 - МКТ",
+        "id": "kr-1",
+        "type": "КР",
+        "section": "МКТ",
+        "title": "Контрольная работа №1: Основы МКТ",
+        "short_title": "КР-1 (МКТ)",
+    },
+    {
+        "sheet": "ТКР - 2 - Термодинамика",
+        "id": "tkr-2",
+        "type": "ТКР",
+        "section": "Термодинамика",
+        "title": "Теоретическая контрольная работа №2: Термодинамика",
+        "short_title": "ТКР-2 (Термодинамика)",
+    },
+    {
+        "sheet": "КР - 2 - Термодинамика",
+        "id": "kr-2",
+        "type": "КР",
+        "section": "Термодинамика",
+        "title": "Контрольная работа №2: Термодинамика",
+        "short_title": "КР-2 (Термодинамика)",
+    },
+    {
+        "sheet": "ТКР - 3 - ЖиТТ",
+        "id": "tkr-3",
+        "type": "ТКР",
+        "section": "Жидкости и ТТ",
+        "title": "Теоретическая контрольная работа №3: Жидкости и твердые тела",
+        "short_title": "ТКР-3 (ЖиТТ)",
+    },
+    {
+        "sheet": "КР - 3 - ЖиТТ",
+        "id": "kr-3",
+        "type": "КР",
+        "section": "Жидкости и ТТ",
+        "title": "Контрольная работа №3: Жидкости и твердые тела",
+        "short_title": "КР-3 (ЖиТТ)",
+    },
+    {
+        "sheet": "ТКР - 4 - Электростатика",
+        "id": "tkr-4",
+        "type": "ТКР",
+        "section": "Электростатика",
+        "title": "Теоретическая контрольная работа №4: Электростатика",
+        "short_title": "ТКР-4 (Электростатика)",
+    },
+    {
+        "sheet": "КР - 4 - Электростатика",
+        "id": "kr-4",
+        "type": "КР",
+        "section": "Электростатика",
+        "title": "Контрольная работа №4: Электростатика",
+        "short_title": "КР-4 (Электростатика)",
+    },
+    {
+        "sheet": "ТКР - 5 - Ток",
+        "id": "tkr-5",
+        "type": "ТКР",
+        "section": "Постоянный ток",
+        "title": "Теоретическая контрольная работа №5: Постоянный ток",
+        "short_title": "ТКР-5 (Постоянный ток)",
+    },
+    {
+        "sheet": "КР - 5 - Ток",
+        "id": "kr-5",
+        "type": "КР",
+        "section": "Постоянный ток",
+        "title": "Контрольная работа №5: Постоянный ток",
+        "short_title": "КР-5 (Постоянный ток)",
+    },
+    {
+        "sheet": "ТКР - 6 - ИТОГ",
+        "id": "tkr-6",
+        "type": "ТКР",
+        "section": "Итоговая",
+        "title": "Итоговая теоретическая контрольная работа за курс 10 класса",
+        "short_title": "ТКР-6 (ИТОГ)",
+    },
+    {
+        "sheet": "КР - 6 - ИТОГ",
+        "id": "kr-6",
+        "type": "КР",
+        "section": "Итоговая",
+        "title": "Итоговая контрольная работа за курс 10 класса",
+        "short_title": "КР-6 (ИТОГ)",
+    },
+]
+
+
+def parse_control_works(wb: openpyxl.Workbook, student_names_order: List[str]) -> List[ControlWorkMeta]:
+    """Parse all control works (ТКР and КР) across all course sections."""
+    control_works: List[ControlWorkMeta] = []
+    
+    for cdef in CONTROL_SHEET_DEFS:
+        sheet_name = cdef["sheet"]
+        if sheet_name not in wb.sheetnames:
+            continue
+        ws = wb[sheet_name]
+        
+        # Scan header row 1
+        sum_col = None
+        grade_col = None
+        kindness_col = None
+        task_headers: List[Tuple[str, int, float]] = []
+        
+        for c in range(1, 35):
+            val = ws.cell(1, c).value
+            h_str = str(val).strip() if val is not None else ""
+            if h_str == "СУММА":
+                sum_col = c
+            elif h_str == "ОЦЕНКА":
+                grade_col = c
+            elif "доброты" in h_str.lower():
+                kindness_col = c
+            elif h_str.isdigit():
+                max_pts = _clean_num(ws.cell(2, c).value) or 1.0
+                task_headers.append((h_str, c, max_pts))
+                
+        # Thresholds
+        thresholds: Dict[str, float] = {}
+        for c in range(1, 35):
+            h_val = ws.cell(1, c).value
+            if h_val in (5, 4, 3, "5", "4", "3"):
+                th_pts = _clean_num(ws.cell(3, c).value)
+                if th_pts is not None and th_pts > 0:
+                    thresholds[str(h_val)] = round(th_pts, 1)
+
+        max_work_score = _clean_num(ws.cell(2, sum_col).value) if sum_col else None
+        
+        # Parse raw student rows
+        raw_students: Dict[str, Dict[str, Any]] = {}
+        for r in range(3, 35):
+            name_cell = ws.cell(r, 2).value
+            if not name_cell or not str(name_cell).strip():
+                continue
+            st_name = str(name_cell).strip()
+            
+            var_raw = ws.cell(r, 3).value
+            try:
+                var_val = int(var_raw) if var_raw is not None else None
+            except:
+                var_val = None
+                
+            tasks: Dict[str, Optional[float]] = {}
+            for t_num, c_idx, _ in task_headers:
+                t_score = _clean_num(ws.cell(r, c_idx).value)
+                tasks[t_num] = t_score
+                
+            kindness = _clean_num(ws.cell(r, kindness_col).value) if kindness_col else None
+            sum_score = _clean_num(ws.cell(r, sum_col).value) if sum_col else None
+            grade = _clean_num(ws.cell(r, grade_col).value) if grade_col else None
+            
+            raw_students[st_name] = {
+                "variant": var_val,
+                "tasks": tasks,
+                "kindness": kindness,
+                "sum_score": sum_score,
+                "grade": grade,
+            }
+
+        # Check if conducted: at least one real variant or sum_score > 0
+        is_conducted = any(
+            d["variant"] is not None or (d["sum_score"] is not None and d["sum_score"] > 0)
+            for d in raw_students.values()
+        )
+        
+        scores_for_stats: List[float] = []
+        grades_for_stats: List[float] = []
+        grades_count = {"5": 0, "4": 0, "3": 0, "2": 0, "н": 0}
+        debts_count = 0
+        student_scores: List[ControlWorkStudentScore] = []
+        
+        # Build student scores according to canonical order
+        for st_name in student_names_order:
+            d = raw_students.get(st_name, {
+                "variant": None, "tasks": {}, "kindness": None, "sum_score": None, "grade": None
+            })
+            
+            if is_conducted:
+                grade = d["grade"]
+                is_absent = (d["variant"] is None and (grade is None or grade == 0))
+                is_debt = is_absent or (grade is not None and grade < 3)
+                if is_debt:
+                    debts_count += 1
+                if is_absent:
+                    status_lbl = "Неявка (долг)"
+                    grades_count["н"] += 1
+                elif grade == 2:
+                    status_lbl = "Оценка 2 (пересдача)"
+                    grades_count["2"] += 1
+                    grades_for_stats.append(2)
+                elif grade == 3:
+                    status_lbl = "Сдано (3)"
+                    grades_count["3"] += 1
+                    grades_for_stats.append(3)
+                elif grade == 4:
+                    status_lbl = "Сдано (4)"
+                    grades_count["4"] += 1
+                    grades_for_stats.append(4)
+                elif grade == 5:
+                    status_lbl = "Сдано (5)"
+                    grades_count["5"] += 1
+                    grades_for_stats.append(5)
+                else:
+                    status_lbl = "Сдано"
+
+                if d["sum_score"] is not None:
+                    scores_for_stats.append(d["sum_score"])
+            else:
+                is_absent = False
+                is_debt = False
+                status_lbl = "Запланировано"
+                grade = None
+
+            student_scores.append(ControlWorkStudentScore(
+                student_name=st_name,
+                variant=d["variant"] if is_conducted else None,
+                tasks=d["tasks"] if is_conducted else {},
+                kindness_points=d["kindness"] if is_conducted else None,
+                total_score=d["sum_score"] if is_conducted else None,
+                grade=grade,
+                is_absent=is_absent,
+                is_debt=is_debt,
+                status_label=status_lbl,
+            ))
+
+        avg_score = round(sum(scores_for_stats) / len(scores_for_stats), 1) if scores_for_stats else None
+        avg_grade = round(sum(grades_for_stats) / len(grades_for_stats), 2) if grades_for_stats else None
+
+        control_works.append(ControlWorkMeta(
+            id=cdef["id"],
+            title=cdef["title"],
+            short_title=cdef["short_title"],
+            work_type=cdef["type"],
+            section=cdef["section"],
+            sheet_name=sheet_name,
+            is_conducted=is_conducted,
+            max_score=max_work_score,
+            task_headers=[ControlWorkTaskMeta(task_id=t[0], max_score=t[2]) for t in task_headers],
+            thresholds=thresholds,
+            student_scores=student_scores,
+            avg_score=avg_score,
+            avg_grade=avg_grade,
+            grades_count=grades_count,
+            debts_count=debts_count,
+        ))
+
+    return control_works
+
+
+def parse_essays(wb: openpyxl.Workbook) -> List[EssayMeta]:
+    """Parse research essay and project assignments (Реферат - 1)."""
+    essays: List[EssayMeta] = []
+    if "Реферат - 1" in wb.sheetnames:
+        ws = wb["Реферат - 1"]
+        groups: List[Dict[str, Any]] = []
+        curr_group: Optional[Dict[str, Any]] = None
+        for r in range(2, 45):
+            g_num_raw = ws.cell(r, 1).value
+            topic_raw = ws.cell(r, 2).value
+            member_raw = ws.cell(r, 3).value
+            
+            if g_num_raw is not None:
+                try:
+                    g_num = int(g_num_raw)
+                    curr_group = {
+                        "group_number": g_num,
+                        "topic": _clean_str(topic_raw) or (curr_group["topic"] if curr_group else ""),
+                        "members": [],
+                        "essay_score": _clean_num(ws.cell(r, 4).value),
+                        "presentation_score": _clean_num(ws.cell(r, 5).value),
+                        "jury_score": None,
+                        "total_score": None,
+                        "place": None,
+                        "final_grade": None,
+                    }
+                    groups.append(curr_group)
+                except (ValueError, TypeError):
+                    pass
+            if curr_group and member_raw:
+                m_name = _clean_str(member_raw)
+                if m_name and m_name not in curr_group["members"]:
+                    curr_group["members"].append(m_name)
+                    
+        valid_groups = [g for g in groups if len(g["members"]) > 0]
+        group_models = [EssayGroup(**g) for g in valid_groups]
+        total_students = sum(len(g.members) for g in group_models)
+        
+        essays.append(EssayMeta(
+            id="essay-1",
+            title="Рефераты и проекты: Тепловые двигатели",
+            section="Термодинамика",
+            sheet_name="Реферат - 1",
+            is_conducted=False,
+            groups=group_models,
+            total_groups=len(group_models),
+            total_students=total_students,
+        ))
+    return essays
 
 
 def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_modified: Optional[str] = None) -> FullCourseData:
@@ -495,7 +813,38 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
             r += 1
 
     # -------------------------------------------------------------
-    # 3. Assemble Student Models & Class Statistics
+    # 3. Parse Control Works (ТКР & КР) and Essays (Реферат - 1)
+    # -------------------------------------------------------------
+    control_works = parse_control_works(wb, student_names_order)
+    essays = parse_essays(wb)
+
+    # Build student lookups for essays & control works
+    student_to_essay: Dict[str, Tuple[int, str]] = {}
+    for ess in essays:
+        for g in ess.groups:
+            for m in g.members:
+                student_to_essay[m] = (g.group_number, g.topic)
+
+    student_to_cw: Dict[str, List[StudentControlWorkSummary]] = {s: [] for s in student_names_order}
+    for cw in control_works:
+        for sc in cw.student_scores:
+            if sc.student_name in student_to_cw:
+                student_to_cw[sc.student_name].append(StudentControlWorkSummary(
+                    work_id=cw.id,
+                    work_title=cw.title,
+                    work_type=cw.work_type,
+                    section=cw.section,
+                    variant=sc.variant,
+                    total_score=sc.total_score,
+                    max_score=cw.max_score,
+                    grade=sc.grade,
+                    is_absent=sc.is_absent,
+                    is_debt=sc.is_debt,
+                    status_label=sc.status_label,
+                ))
+
+    # -------------------------------------------------------------
+    # 4. Assemble Student Models & Class Statistics
     # -------------------------------------------------------------
     students_list: List[Student] = []
     total_active_debts = 0
@@ -525,12 +874,17 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
         total_active_debts += tot_debts
         total_unsubmitted_practicums += unsub_prac
 
+        ess_info = student_to_essay.get(s_name)
+
         students_list.append(Student(
             name=s_name,
             total_debts=tot_debts,
             unsubmitted_practicums=unsub_prac,
             all_debts=all_debts_for_student,
             sections=s_sections,
+            control_works=student_to_cw.get(s_name, []),
+            essay_group_number=ess_info[0] if ess_info else None,
+            essay_topic=ess_info[1] if ess_info else None,
         ))
 
     avg_prac = round(practicum_grade_sum / practicum_grade_count, 2) if practicum_grade_count > 0 else None
@@ -554,5 +908,7 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
         sections=sections_meta,
         lessons=lessons,
         students=students_list,
+        control_works=control_works,
+        essays=essays,
         stats=stats,
     )

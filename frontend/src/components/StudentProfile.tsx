@@ -7,6 +7,7 @@ import {
   ChevronDown,
   GraduationCap,
   Clock,
+  BookOpen,
 } from 'lucide-react';
 import { FullCourseData } from '../types';
 
@@ -217,6 +218,120 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
             <p className="text-xs text-emerald-700/80 mt-0.5">Все проведённые уроки, практикумы и контрольные сданы вовремя.</p>
           </div>
         )}
+      </div>
+
+      {/* Control Works & Research Project Summary for this Student */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Control works */}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <GraduationCap className="w-4 h-4 text-indigo-600" />
+              <span>Контрольные работы ученика</span>
+            </h3>
+            <span className="text-xs text-slate-500">ТКР и КР</span>
+          </div>
+
+          <div className="space-y-2">
+            {student.control_works && student.control_works.filter((cw) => cw.total_score !== null || cw.is_absent || cw.is_debt).length > 0 ? (
+              student.control_works
+                .filter((cw) => cw.total_score !== null || cw.is_absent || cw.is_debt)
+                .map((cw) => (
+                  <div
+                    key={cw.work_id}
+                    className={`p-3 rounded-xl border flex items-center justify-between text-xs transition-colors ${
+                      cw.is_debt
+                        ? 'bg-rose-50/50 border-rose-200'
+                        : cw.grade === 5
+                        ? 'bg-emerald-50/40 border-emerald-200'
+                        : 'bg-slate-50 border-slate-200'
+                    }`}
+                  >
+                    <div>
+                      <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                        <span className="px-1.5 py-0.5 rounded text-[10px] uppercase font-black bg-slate-200 text-slate-700">
+                          {cw.work_type}
+                        </span>
+                        <span>{cw.work_title}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">
+                        {cw.variant ? `Вариант ${cw.variant}` : 'Без варианта'} • {cw.section}
+                      </div>
+                    </div>
+
+                    <div className="text-right">
+                      {cw.is_absent ? (
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">
+                          Неявка
+                        </span>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-slate-700 font-semibold">
+                            {cw.total_score ?? '—'} / {cw.max_score} б.
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full font-black text-xs ${
+                              cw.grade === 5
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : cw.grade === 4
+                                ? 'bg-blue-100 text-blue-800'
+                                : cw.grade === 3
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-rose-100 text-rose-800'
+                            }`}
+                          >
+                            Оценка {cw.grade ?? '—'}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))
+            ) : (
+              <div className="text-xs text-slate-500 italic p-3 text-center bg-slate-50 rounded-xl">
+                Проведённых контрольных пока нет
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Research Project Topic */}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <BookOpen className="w-4 h-4 text-purple-600" />
+                <span>Исследовательский проект / Реферат</span>
+              </h3>
+              <span className="text-xs text-purple-700 font-semibold bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200">
+                Термодинамика
+              </span>
+            </div>
+
+            {student.essay_topic ? (
+              <div className="p-3.5 rounded-xl bg-purple-50/50 border border-purple-200 space-y-1.5">
+                <div className="text-xs font-bold text-purple-900 flex items-center gap-1.5">
+                  <span className="px-2 py-0.5 rounded bg-purple-200 text-purple-900 font-mono text-[11px] font-black">
+                    Группа №{student.essay_group_number}
+                  </span>
+                  <span>«{student.essay_topic}»</span>
+                </div>
+                <p className="text-[11px] text-purple-700/80 leading-relaxed">
+                  Защита запланирована на урок №29. Командный доклад, презентация с графиками термодинамических циклов и оценка жюри.
+                </p>
+              </div>
+            ) : (
+              <div className="text-xs text-slate-500 italic p-3 text-center bg-slate-50 rounded-xl">
+                Тема проекта не назначена
+              </div>
+            )}
+          </div>
+
+          <div className="mt-3 text-[11px] text-slate-400 flex items-center justify-between border-t border-slate-100 pt-2.5">
+            <span>Регламент: 5-7 минут</span>
+            <span>Критерии: слайды, речь, полнота</span>
+          </div>
+        </div>
       </div>
 
       {/* Section-Specific Grades Breakdown */}

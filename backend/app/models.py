@@ -97,12 +97,87 @@ class StudentSectionData(BaseModel):
     hw_total: Optional[float] = None
 
 
+class ControlWorkTaskMeta(BaseModel):
+    task_id: str
+    max_score: float
+
+
+class ControlWorkStudentScore(BaseModel):
+    student_name: str
+    variant: Optional[int] = None
+    tasks: Dict[str, Optional[float]] = Field(default_factory=dict)
+    kindness_points: Optional[float] = None
+    total_score: Optional[float] = None
+    grade: Optional[float] = None
+    is_absent: bool = False
+    is_debt: bool = False
+    status_label: str = "Сдано"
+
+
+class ControlWorkMeta(BaseModel):
+    id: str  # e.g. 'tkr-1', 'kr-1'
+    title: str  # 'Теоретическая контрольная работа №1 (МКТ)'
+    short_title: str  # 'ТКР-1'
+    work_type: str  # 'ТКР' | 'КР'
+    section: str  # 'МКТ', 'Термодинамика', etc.
+    sheet_name: str
+    is_conducted: bool = False
+    max_score: Optional[float] = None
+    task_headers: List[ControlWorkTaskMeta] = Field(default_factory=list)
+    thresholds: Dict[str, float] = Field(default_factory=dict)
+    student_scores: List[ControlWorkStudentScore] = Field(default_factory=list)
+    avg_score: Optional[float] = None
+    avg_grade: Optional[float] = None
+    grades_count: Dict[str, int] = Field(default_factory=dict)
+    debts_count: int = 0
+
+
+class StudentControlWorkSummary(BaseModel):
+    work_id: str
+    work_title: str
+    work_type: str
+    section: str
+    variant: Optional[int] = None
+    total_score: Optional[float] = None
+    max_score: Optional[float] = None
+    grade: Optional[float] = None
+    is_absent: bool = False
+    is_debt: bool = False
+    status_label: str
+
+
+class EssayGroup(BaseModel):
+    group_number: int
+    topic: str
+    members: List[str] = Field(default_factory=list)
+    essay_score: Optional[float] = None
+    presentation_score: Optional[float] = None
+    jury_score: Optional[float] = None
+    total_score: Optional[float] = None
+    place: Optional[int] = None
+    final_grade: Optional[float] = None
+
+
+class EssayMeta(BaseModel):
+    id: str
+    title: str
+    section: str
+    sheet_name: str
+    is_conducted: bool = False
+    groups: List[EssayGroup] = Field(default_factory=list)
+    total_groups: int = 0
+    total_students: int = 0
+
+
 class Student(BaseModel):
     name: str
     total_debts: int = 0
     unsubmitted_practicums: int = 0
     all_debts: List[DebtItem] = Field(default_factory=list)
     sections: Dict[str, StudentSectionData] = Field(default_factory=dict)
+    control_works: List[StudentControlWorkSummary] = Field(default_factory=list)
+    essay_topic: Optional[str] = None
+    essay_group_number: Optional[int] = None
 
 
 class ClassStats(BaseModel):
@@ -122,4 +197,6 @@ class FullCourseData(BaseModel):
     sections: List[SectionMeta] = Field(default_factory=list)
     lessons: List[Lesson] = Field(default_factory=list)
     students: List[Student] = Field(default_factory=list)
+    control_works: List[ControlWorkMeta] = Field(default_factory=list)
+    essays: List[EssayMeta] = Field(default_factory=list)
     stats: ClassStats

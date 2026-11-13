@@ -107,3 +107,31 @@ def test_workbook_parsing_structure():
     assert data.stats.students_with_debts > 0
     assert data.stats.total_active_debts > 0
     assert "МКТ" in data.stats.debts_by_section
+
+    # 5. Check control works
+    assert len(data.control_works) == 12
+    tkr1 = next(cw for cw in data.control_works if cw.id == "tkr-1")
+    assert tkr1.is_conducted is True
+    assert tkr1.max_score == 21.0
+    assert tkr1.avg_grade is not None and tkr1.avg_grade > 4.0
+    assert tkr1.debts_count == 5
+
+    kr1 = next(cw for cw in data.control_works if cw.id == "kr-1")
+    assert kr1.is_conducted is True
+    assert kr1.max_score == 24.0
+    assert kr1.debts_count == 7
+
+    # Planned tests must NOT have debts
+    tkr2 = next(cw for cw in data.control_works if cw.id == "tkr-2")
+    assert tkr2.is_conducted is False
+    assert tkr2.debts_count == 0
+
+    # 6. Check essays
+    assert len(data.essays) >= 1
+    ess1 = data.essays[0]
+    assert ess1.id == "essay-1"
+    assert ess1.total_groups == 8
+    assert ess1.total_students == 28
+    assert s1.essay_group_number is not None
+    assert s1.essay_topic is not None
+    assert len(s1.control_works) == 12

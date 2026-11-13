@@ -92,12 +92,87 @@ export interface StudentSectionData {
   hw_total?: number | null;
 }
 
+export interface StudentControlWorkSummary {
+  work_id: string;
+  work_title: string;
+  work_type: string;
+  section: string;
+  variant?: number | null;
+  total_score?: number | null;
+  max_score?: number | null;
+  grade?: number | null;
+  is_absent: boolean;
+  is_debt: boolean;
+  status_label: string;
+}
+
+export interface ControlWorkTaskMeta {
+  task_id: string;
+  max_score: number;
+}
+
+export interface ControlWorkStudentScore {
+  student_name: string;
+  variant?: number | null;
+  tasks: Record<string, number | null>;
+  kindness_points?: number | null;
+  total_score?: number | null;
+  grade?: number | null;
+  is_absent: boolean;
+  is_debt: boolean;
+  status_label: string;
+}
+
+export interface ControlWorkMeta {
+  id: string;
+  title: string;
+  short_title: string;
+  work_type: string;
+  section: string;
+  sheet_name: string;
+  is_conducted: boolean;
+  max_score?: number | null;
+  task_headers: ControlWorkTaskMeta[];
+  thresholds: Record<string, number>;
+  student_scores: ControlWorkStudentScore[];
+  avg_score?: number | null;
+  avg_grade?: number | null;
+  grades_count: Record<string, number>;
+  debts_count: number;
+}
+
+export interface EssayGroup {
+  group_number: number;
+  topic: string;
+  members: string[];
+  essay_score?: number | null;
+  presentation_score?: number | null;
+  jury_score?: number | null;
+  total_score?: number | null;
+  place?: number | null;
+  final_grade?: number | null;
+}
+
+export interface EssayMeta {
+  id: string;
+  title: string;
+  section: string;
+  sheet_name: string;
+  is_conducted: boolean;
+  groups: EssayGroup[];
+  total_groups: number;
+  total_students: number;
+}
+
 export interface Student {
   name: string;
   total_debts: number;
   unsubmitted_practicums: number;
   all_debts: DebtItem[];
   sections: Record<string, StudentSectionData>;
+  control_works?: StudentControlWorkSummary[];
+  essay_topic?: string | null;
+  essay_group_number?: number | null;
 }
 
 export interface ClassStats {
@@ -117,6 +192,8 @@ export interface FullCourseData {
   sections: SectionMeta[];
   lessons: Lesson[];
   students: Student[];
+  control_works?: ControlWorkMeta[];
+  essays?: EssayMeta[];
   stats: ClassStats;
 }
 
