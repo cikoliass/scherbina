@@ -1,0 +1,9 @@
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.env
+cache/
+.DS_Store
+Thumbs.db
