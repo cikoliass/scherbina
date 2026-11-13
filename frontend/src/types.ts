@@ -7,6 +7,7 @@ export interface Lesson {
   prep?: string | null;
   combined_hw?: string | null;
   date?: string | null;
+  questions?: string[];
 }
 
 export interface PracticumMeta {

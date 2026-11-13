@@ -75,13 +75,36 @@ def _clean_num(val: Any) -> Optional[float]:
 
 def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_modified: Optional[str] = None) -> FullCourseData:
     """
-    Parses the 6 target sheets of the physics Excel workbook:
+    Parses the target sheets of the physics Excel workbook:
     - ПЛАНИРОВАНИЕ
-    - МКТ, Термодинамика, Жидкости и ТТ, Электростатика, Постоянный ток
+    - 5 section sheets: МКТ, Термодинамика, Жидкости и ТТ, Электростатика, Постоянный ток
+    - Optional: Вопросы к урокам (oral theory questions by lesson)
     All other sheets (УЧЕНИКИ, СВОДНАЯ ПО УЧЕНИКУ, etc.) are ignored.
     """
     wb = openpyxl.load_workbook(file_source, data_only=True)
     
+    # -------------------------------------------------------------
+    # 0. Optional: Parse oral theory questions from 'Вопросы к урокам'
+    # -------------------------------------------------------------
+    questions_by_lesson: Dict[int, List[str]] = {}
+    if "Вопросы к урокам" in wb.sheetnames:
+        ws_q = wb["Вопросы к урокам"]
+        for c in range(1, ws_q.max_column + 1):
+            num_val = ws_q.cell(1, c).value
+            if num_val is None:
+                continue
+            try:
+                num = int(num_val)
+            except (ValueError, TypeError):
+                continue
+            q_list = []
+            for r in range(5, ws_q.max_row + 1):
+                q_text = _clean_str(ws_q.cell(r, c).value)
+                if q_text:
+                    q_list.append(q_text)
+            if q_list:
+                questions_by_lesson[num] = q_list
+
     # -------------------------------------------------------------
     # 1. Parse ПЛАНИРОВАНИЕ
     # -------------------------------------------------------------
@@ -114,8 +137,6 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
         sec_name_to_meta[name] = meta
 
     # B) Practicums metadata (M1:W25)
-    # Col pairs: МКТ (13, 14), Термодинамика (15, 16), Жидкости и ТТ (17, 18),
-    # Электростатика (19, 20), Постоянный ток (21, 22)
     prac_cols_map = {
         "МКТ": (13, 14),
         "Термодинамика": (15, 16),
@@ -124,8 +145,6 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
         "Постоянный ток": (21, 22),
     }
     
-    # Store practicums by section and number for easy lookup
-    # dict[sec_name, dict[num, PracticumMeta]]
     practicums_by_sec_num: Dict[str, Dict[int, PracticumMeta]] = {s: {} for s in TARGET_SECTIONS}
     
     for sec_name, (c_name, c_date) in prac_cols_map.items():
@@ -149,8 +168,6 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
             p_num += 1
 
     # C) Lessons schedule (Z1:AH85)
-    # Z (26): №, AA (27): Section, AB (28): Topic, AC (29): Oral HW,
-    # AD (30): Written HW, AE (31): Prep, AF (32): Combined HW, AG (33): Date
     lessons: List[Lesson] = []
     lessons_by_num: Dict[int, Lesson] = {}
     
@@ -180,6 +197,7 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
             prep=prep,
             combined_hw=comb_hw,
             date=date_str,
+            questions=questions_by_lesson.get(num, []),
         )
         lessons.append(lesson)
         lessons_by_num[num] = lesson
@@ -187,7 +205,6 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
     # -------------------------------------------------------------
     # 2. Parse 5 Section Sheets
     # -------------------------------------------------------------
-    # Collect students and their data per section
     student_names_order: List[str] = []
     students_data: Dict[str, Dict[str, StudentSectionData]] = {}
     
@@ -196,7 +213,6 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
             continue
         ws = wb[sec_name]
         
-        # Analyze Header Row 1 dynamically
         row1 = [ws.cell(1, c).value for c in range(1, ws.max_column + 1)]
         
         summary_end = None
@@ -208,7 +224,6 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
         hw_start = None
         hw_end = None
         
-        # Pass 1: find anchor blocks
         for c_idx, val in enumerate(row1, start=1):
             s_val = str(val).strip() if val is not None else ""
             s_upper = s_val.upper()
@@ -235,7 +250,6 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
                 hw_end = c_idx
                 continue
 
-        # If summary_end not found, estimate
         if summary_end is None:
             summary_end = 11
         if practicum_start is None:
@@ -251,7 +265,6 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
         if hw_end is None:
             hw_end = ws.max_column
 
-        # Map Summary columns
         sum_cols = {}
         for c in range(1, summary_end + 1):
             h = str(row1[c - 1] or "").strip().upper()
@@ -276,9 +289,7 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
             elif h == "ИТОГ":
                 sum_cols["total"] = c
 
-        # Map Practicum columns (between practicum_start and practicum_end)
-        # Columns with integer numbers 1..N
-        prac_cols: List[Tuple[int, int]] = []  # (p_num, col_idx)
+        prac_cols: List[Tuple[int, int]] = []
         prac_unsubmitted_col = practicum_end - 1
         prac_total_col = practicum_end
         for c in range(practicum_start + 1, practicum_end - 1):
@@ -289,7 +300,6 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
             except (ValueError, TypeError):
                 pass
 
-        # Map Theory columns (in region around 42..47)
         for c in range(practicum_end + 1, debts_start):
             h = str(row1[c - 1] or "").strip()
             h_up = h.upper()
@@ -304,8 +314,7 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
             elif "ТЕОР" in h_up:
                 theory_col_map["total"] = c
 
-        # Map Debts columns (between debts_start and debts_end)
-        debt_cols: List[Tuple[int, int]] = []  # (lesson_num, col_idx)
+        debt_cols: List[Tuple[int, int]] = []
         for c in range(debts_start + 1, debts_end):
             h_val = row1[c - 1]
             try:
@@ -314,8 +323,7 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
             except (ValueError, TypeError):
                 pass
 
-        # Map HW columns (between hw_start and hw_end)
-        hw_lesson_cols: List[Tuple[int, int]] = []  # (lesson_num, col_idx)
+        hw_lesson_cols: List[Tuple[int, int]] = []
         hw_prom_cols = {}
         for c in range(hw_start + 1, hw_end + 1):
             h = str(row1[c - 1] or "").strip()
@@ -335,7 +343,6 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
                 except (ValueError, TypeError):
                     pass
 
-        # Parse students in this sheet
         r = 2
         while True:
             name_val = ws.cell(r, 2).value
@@ -347,7 +354,6 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
             if student_name not in students_data:
                 students_data[student_name] = {}
 
-            # 1. Summary
             debts_cnt_val = ws.cell(r, sum_cols.get("debts", 3)).value
             summary_debts_count = int(_clean_num(debts_cnt_val) or 0)
             
@@ -377,14 +383,13 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
                 total=total_val,
             )
 
-            # 2. Practicums scores
             p_scores: List[PracticumScore] = []
             for p_num, c_idx in prac_cols:
                 g_val = _clean_num(ws.cell(r, c_idx).value)
                 p_meta = practicums_by_sec_num[sec_name].get(p_num)
                 p_name = p_meta.name if p_meta else f"Практикум {p_num}"
                 p_date = p_meta.date if p_meta else None
-                is_debt = g_val is None or g_val < 3.0  # missing or failing
+                is_debt = g_val is None or g_val < 3.0
                 p_scores.append(PracticumScore(
                     number=p_num,
                     name=p_name,
@@ -393,7 +398,6 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
                     is_debt=is_debt,
                 ))
 
-            # 3. Theory scores
             t_scores = TheoryScores(
                 stage_1=_clean_num(ws.cell(r, theory_col_map.get("stage_1", 42)).value),
                 stage_2=_clean_num(ws.cell(r, theory_col_map.get("stage_2", 43)).value),
@@ -402,7 +406,6 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
                 total=theory_tot,
             )
 
-            # 4. Debts
             debts_list: List[DebtItem] = []
             for l_num, c_idx in debt_cols:
                 raw_debt = ws.cell(r, c_idx).value
@@ -424,10 +427,8 @@ def parse_physics_workbook(file_source: Any, md5: Optional[str] = None, last_mod
                         combined_hw=l_obj.combined_hw if l_obj else None,
                     ))
 
-            # If summary debts_count doesn't match len(debts_list), update count
             summary.debts_count = max(summary.debts_count, len(debts_list))
 
-            # 5. Homework scores
             hw_scores: List[HomeworkScore] = []
             for l_num, c_idx in hw_lesson_cols:
                 hw_g = _clean_num(ws.cell(r, c_idx).value)

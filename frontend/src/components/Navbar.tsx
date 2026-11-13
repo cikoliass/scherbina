@@ -1,14 +1,16 @@
 import React from 'react';
-import { RefreshCw, Clock, Database, Cloud, AlertCircle, CheckCircle2, Sliders } from 'lucide-react';
+import { RefreshCw, Cloud, Sliders, HelpCircle } from 'lucide-react';
 import { FullCourseData } from '../types';
+
+export type NavTab = 'dashboard' | 'student' | 'questions' | 'matrix' | 'curriculum';
 
 interface NavbarProps {
   data: FullCourseData;
   isRefreshing: boolean;
   onRefresh: () => void;
   secondsAgo: number;
-  activeTab: 'dashboard' | 'student' | 'matrix' | 'curriculum';
-  setActiveTab: (tab: 'dashboard' | 'student' | 'matrix' | 'curriculum') => void;
+  activeTab: NavTab;
+  setActiveTab: (tab: NavTab) => void;
   onOpenSettings: () => void;
   isLiveOnline: boolean;
 }
@@ -21,9 +23,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   setActiveTab,
   onOpenSettings,
-  isLiveOnline,
 }) => {
-  // Format Yandex modified date
   const formatModified = (isoStr?: string | null) => {
     if (!isoStr) return 'Неизвестно';
     try {
@@ -75,7 +75,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Сводка
+              Сводка и Практикумы
             </button>
             <button
               onClick={() => setActiveTab('student')}
@@ -86,6 +86,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               Карточка ученика
+            </button>
+            <button
+              onClick={() => setActiveTab('questions')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center space-x-1 ${
+                activeTab === 'questions'
+                  ? 'bg-white text-indigo-700 shadow-xs font-semibold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-indigo-500" />
+              <span>Вопросы к устному опросу</span>
             </button>
             <button
               onClick={() => setActiveTab('matrix')}
@@ -105,13 +116,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              План уроков (1–84)
+              План уроков
             </button>
           </nav>
 
           {/* Real-time Status & Controls */}
           <div className="flex items-center space-x-2 sm:space-x-3">
-            {/* Live Indicator & Timestamps */}
             <div className="hidden lg:flex flex-col items-end text-xs">
               <div className="flex items-center space-x-1.5 font-medium">
                 <span className="relative flex h-2 w-2">
@@ -130,7 +140,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             </div>
 
-            {/* Refresh Button */}
             <button
               onClick={onRefresh}
               disabled={isRefreshing}
@@ -143,7 +152,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="hidden sm:inline">Обновить</span>
             </button>
 
-            {/* Settings button */}
             <button
               onClick={onOpenSettings}
               title="Настройки подключения и источник данных"
@@ -164,7 +172,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 : 'bg-slate-100 text-slate-600'
             }`}
           >
-            Сводка
+            Сводка и Практикумы
           </button>
           <button
             onClick={() => setActiveTab('student')}
@@ -175,6 +183,16 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             Карточка ученика
+          </button>
+          <button
+            onClick={() => setActiveTab('questions')}
+            className={`px-3 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-all ${
+              activeTab === 'questions'
+                ? 'bg-indigo-600 text-white font-semibold'
+                : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            Вопросы к опросу
           </button>
           <button
             onClick={() => setActiveTab('matrix')}

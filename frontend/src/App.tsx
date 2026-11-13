@@ -1,27 +1,25 @@
 import React, { useState } from 'react';
 import { useCourseSync } from './hooks/useCourseSync';
-import { Navbar } from './components/Navbar';
+import { Navbar, NavTab } from './components/Navbar';
 import { DashboardOverview } from './components/DashboardOverview';
 import { StudentProfile } from './components/StudentProfile';
 import { ClassMatrix } from './components/ClassMatrix';
 import { CurriculumPlan } from './components/CurriculumPlan';
+import { OralQuestions } from './components/OralQuestions';
 import { SettingsModal } from './components/SettingsModal';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 
 export function App() {
   const {
     data,
-    isLoading,
     isRefreshing,
-    lastChecked,
-    remoteModified,
     secondsAgo,
     isLiveOnline,
     error,
     refreshNow,
   } = useCourseSync();
 
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'student' | 'matrix' | 'curriculum'>('dashboard');
+  const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [selectedStudentName, setSelectedStudentName] = useState<string>(
     data?.students?.[0]?.name || 'Алдабаев Николай'
   );
@@ -84,6 +82,10 @@ export function App() {
           />
         )}
 
+        {activeTab === 'questions' && (
+          <OralQuestions data={data} />
+        )}
+
         {activeTab === 'matrix' && (
           <ClassMatrix
             data={data}
@@ -115,7 +117,7 @@ export function App() {
             </button>
             <span>•</span>
             <span className="text-slate-400">
-              Листы: ПЛАНИРОВАНИЕ, МКТ, Термодинамика, Жидкости и ТТ, Электростатика, Постоянный ток
+              Листы: ПЛАНИРОВАНИЕ, МКТ, Термодинамика, Жидкости и ТТ, Электростатика, Постоянный ток, Вопросы к урокам
             </span>
           </div>
         </div>

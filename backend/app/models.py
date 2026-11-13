@@ -12,6 +12,7 @@ class Lesson(BaseModel):
     prep: Optional[str] = None
     combined_hw: Optional[str] = None
     date: Optional[str] = None
+    questions: List[str] = Field(default_factory=list)
 
 
 class PracticumMeta(BaseModel):
