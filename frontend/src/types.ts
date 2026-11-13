@@ -24,6 +24,7 @@ export interface SectionMeta {
   last_lesson: number;
   written_hw_count: number;
   practicum_count: number;
+  is_active?: boolean;
   practicums: PracticumMeta[];
 }
 
@@ -46,6 +47,7 @@ export interface PracticumScore {
   date?: string | null;
   grade?: number | null;
   is_debt: boolean;
+  status?: string;
 }
 
 export interface TheoryScores {

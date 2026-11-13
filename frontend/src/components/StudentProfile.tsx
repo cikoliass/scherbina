@@ -1,19 +1,14 @@
 import React, { useState, useMemo } from 'react';
 import {
-  User,
   AlertCircle,
   Copy,
   Check,
   Calendar,
-  BookOpen,
-  FileText,
-  Award,
   ChevronDown,
-  ExternalLink,
   GraduationCap,
-  Sparkles,
+  Clock,
 } from 'lucide-react';
-import { FullCourseData, Student, DebtItem } from '../types';
+import { FullCourseData } from '../types';
 
 interface StudentProfileProps {
   data: FullCourseData;
@@ -36,6 +31,12 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
       data.students[0]
     );
   }, [data.students, selectedStudentName]);
+
+  const currentSecMeta = useMemo(() => {
+    return data.sections.find((s) => s.name === activeSection);
+  }, [data.sections, activeSection]);
+
+  const isSecActive = currentSecMeta?.is_active ?? false;
 
   // Copy debts list to clipboard
   const handleCopyDebts = () => {
@@ -104,7 +105,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
           )}
 
           <div className="px-3.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-medium">
-            Практикумы: {student.unsubmitted_practicums} несдано
+            Практикумы (МКТ): {student.unsubmitted_practicums} несдано
           </div>
 
           {student.total_debts > 0 && (
@@ -186,7 +187,6 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                   )}
                 </div>
 
-                {/* Details from planning: written HW, oral HW, prep */}
                 <div className="pt-2 border-t border-rose-100/80 text-xs space-y-1 text-slate-700 bg-white/60 p-2.5 rounded-lg">
                   {debt.written_hw && (
                     <div>
@@ -214,7 +214,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
           <div className="py-8 text-center text-emerald-600 bg-emerald-50/40 rounded-xl border border-emerald-100 mt-2">
             <Check className="w-8 h-8 mx-auto mb-2 text-emerald-500" />
             <p className="font-semibold text-sm">У этого ученика нет задолженностей!</p>
-            <p className="text-xs text-emerald-700/80 mt-0.5">Все уроки, практикумы и контрольные сданы вовремя.</p>
+            <p className="text-xs text-emerald-700/80 mt-0.5">Все проведённые уроки, практикумы и контрольные сданы вовремя.</p>
           </div>
         )}
       </div>
@@ -239,14 +239,18 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                 }`}
               >
                 <span>{sec.name}</span>
-                {debtsCount > 0 && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                      isActive ? 'bg-white text-rose-600' : 'bg-rose-100 text-rose-700'
-                    }`}
-                  >
-                    {debtsCount}
-                  </span>
+                {sec.is_active ? (
+                  debtsCount > 0 && (
+                    <span
+                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                        isActive ? 'bg-white text-rose-600' : 'bg-rose-100 text-rose-700'
+                      }`}
+                    >
+                      {debtsCount}
+                    </span>
+                  )
+                ) : (
+                  <span className="text-[10px] opacity-75 font-normal">(план)</span>
                 )}
               </button>
             );
@@ -327,9 +331,22 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                   Практикумы раздела ({currentSecData.practicums.length})
                 </h3>
                 <span className="text-xs text-slate-500">
-                  Несдано: <strong>{currentSecData.summary.practicum_unsubmitted}</strong>
+                  {isSecActive ? (
+                    <>Несдано: <strong>{currentSecData.summary.practicum_unsubmitted}</strong></>
+                  ) : (
+                    <span className="text-slate-400 italic">Работы ещё не проводились</span>
+                  )}
                 </span>
               </div>
+
+              {!isSecActive && (
+                <div className="p-3 mb-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600 flex items-center space-x-2">
+                  <Clock className="w-4 h-4 text-slate-400 shrink-0" />
+                  <span>
+                    Раздел «{activeSection}» запланирован на будущие четверти. Практикумы ещё не сдавались и не являются задолженностями.
+                  </span>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 {currentSecData.practicums.map((p) => {
@@ -341,7 +358,9 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                     <div
                       key={p.number}
                       className={`p-3 rounded-xl border flex items-center justify-between ${
-                        isSuccess
+                        !isSecActive
+                          ? 'border-slate-200 bg-slate-50/50'
+                          : isSuccess
                           ? 'border-emerald-200 bg-emerald-50/20'
                           : isFail
                           ? 'border-rose-200 bg-rose-50/20'
@@ -353,7 +372,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                           №{p.number}. {p.name}
                         </div>
                         <div className="text-[11px] text-slate-400">
-                          {p.date ? `Дата: ${p.date}` : 'Дата не назначена'}
+                          {p.date ? `Дата: ${p.date}` : isSecActive ? 'Дата не назначена' : 'Запланирован'}
                         </div>
                       </div>
 
@@ -370,8 +389,12 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                           >
                             {p.grade}
                           </span>
+                        ) : !isSecActive ? (
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 text-slate-500 border border-slate-200">
+                            План
+                          </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-200 text-slate-600">
+                          <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-100 text-rose-700 border border-rose-200">
                             Не сдано
                           </span>
                         )}

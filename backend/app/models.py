@@ -29,6 +29,7 @@ class SectionMeta(BaseModel):
     last_lesson: int
     written_hw_count: int
     practicum_count: int
+    is_active: bool = False
     practicums: List[PracticumMeta] = Field(default_factory=list)
 
 
@@ -51,6 +52,7 @@ class PracticumScore(BaseModel):
     date: Optional[str] = None
     grade: Optional[float] = None
     is_debt: bool = False
+    status: str = "graded"  # "graded" | "debt" | "planned"
 
 
 class TheoryScores(BaseModel):
