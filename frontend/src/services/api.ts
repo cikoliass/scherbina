@@ -83,7 +83,7 @@ export class CourseDataService {
   private async fetchYandexMeta(): Promise<YandexMetaResponse> {
     // Plain GET without custom headers avoids CORS preflight issues against Yandex Disk API,
     // which responds with `cache-control: no-cache`.
-    const res = await fetch(YANDEX_META_URL);
+    const res = await fetch(YANDEX_META_URL, { referrerPolicy: 'no-referrer' });
     if (!res.ok) {
       throw new Error(`Yandex API HTTP ${res.status}`);
     }
@@ -125,7 +125,8 @@ export class CourseDataService {
       throw new Error('Ссылка на скачивание файла не получена от Яндекс.Диска');
     }
 
-    const dlResp = await fetch(downloadUrl);
+    // Omitting Referer prevents Yandex downloader from returning 403 cross-site anti-hotlink
+    const dlResp = await fetch(downloadUrl, { referrerPolicy: 'no-referrer' });
     if (!dlResp.ok) {
       throw new Error(`Ошибка загрузки .xlsx: HTTP ${dlResp.status}`);
     }
