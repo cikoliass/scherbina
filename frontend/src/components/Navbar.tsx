@@ -23,6 +23,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   setActiveTab,
   onOpenSettings,
+  isLiveOnline,
 }) => {
   const formatModified = (isoStr?: string | null) => {
     if (!isoStr) return 'Неизвестно';
@@ -147,13 +148,25 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="hidden lg:flex flex-col items-end text-xs">
               <div
                 className="flex items-center space-x-1.5 font-medium cursor-help"
-                title="Автоматическая проверка новых оценок на Яндекс.Диске каждые 30 секунд"
+                title={
+                  isLiveOnline
+                    ? 'Автоматическая проверка и загрузка новых оценок с Яндекс.Диска каждые 30 секунд'
+                    : 'Нет связи с Яндекс.Диском — отображается сохранённый кэш'
+                }
               >
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                  {isLiveOnline && (
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  )}
+                  <span
+                    className={`relative inline-flex rounded-full h-2 w-2 ${
+                      isLiveOnline ? 'bg-emerald-500' : 'bg-amber-500'
+                    }`}
+                  ></span>
                 </span>
-                <span className="text-emerald-700 font-semibold">Синхронизация</span>
+                <span className={`font-semibold ${isLiveOnline ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {isRefreshing ? 'Обновление...' : isLiveOnline ? 'Синхронизация' : 'Кэш (оффлайн)'}
+                </span>
                 <span className="text-slate-400">•</span>
                 <span className="text-slate-500">
                   {secondsAgo === 0 ? 'Только что' : `${secondsAgo} сек. назад`}
@@ -175,9 +188,25 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Compact indicator on tablet/mobile */}
             <div className="flex lg:hidden flex-col items-end text-[10px] text-slate-500 pr-1">
-              <div className="flex items-center space-x-1 font-semibold text-emerald-700">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                <span>{secondsAgo === 0 ? 'Синхр.' : `${secondsAgo}с назад`}</span>
+              <div
+                className={`flex items-center space-x-1 font-semibold ${
+                  isLiveOnline ? 'text-emerald-700' : 'text-amber-700'
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    isLiveOnline ? 'bg-emerald-500' : 'bg-amber-500'
+                  }`}
+                ></span>
+                <span>
+                  {isRefreshing
+                    ? 'Обн...'
+                    : !isLiveOnline
+                      ? 'Кэш'
+                      : secondsAgo === 0
+                        ? 'Синхр.'
+                        : `${secondsAgo}с назад`}
+                </span>
               </div>
               <div className="text-[10px] text-slate-400">
                 {data.last_modified ? new Date(data.last_modified).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : ''}

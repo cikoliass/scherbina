@@ -95,7 +95,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </button>
             </div>
             <p className="text-[11px] text-slate-400 mt-1">
-              Позволяет GitHub Pages клиенту подключаться к внешнему серверу (Vercel/Cloud Function).
+              Необязательно: без сервера браузер скачивает и парсит свежий .xlsx напрямую с Яндекс.Диска.
             </p>
 
             {testResult && (

@@ -1,20 +1,19 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { FullCourseData } from '../types';
 import { courseDataService } from '../services/api';
-import fallbackSnapshot from '../data/fallbackData.json';
 
 const POLLING_INTERVAL_MS = 30000; // 30 seconds
 
 export function useCourseSync() {
-  const [data, setData] = useState<FullCourseData>(fallbackSnapshot as unknown as FullCourseData);
+  const [data, setData] = useState<FullCourseData>(() => courseDataService.getCurrentData());
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [lastChecked, setLastChecked] = useState<Date | null>(new Date());
   const [remoteModified, setRemoteModified] = useState<string | null>(
-    (fallbackSnapshot as unknown as FullCourseData).last_modified || null
+    () => courseDataService.getRemoteModified()
   );
   const [secondsAgo, setSecondsAgo] = useState<number>(0);
-  const [isLiveOnline, setIsLiveOnline] = useState<boolean>(false);
+  const [isLiveOnline, setIsLiveOnline] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   const lastCheckedRef = useRef<Date | null>(lastChecked);
@@ -34,7 +33,7 @@ export function useCourseSync() {
       setSecondsAgo(0);
       setIsLiveOnline(true);
     } catch (err: any) {
-      setError(err?.message || 'Ошибка обновления');
+      setError(err?.message || 'Ошибка синхронизации с Яндекс.Диском');
       setIsLiveOnline(false);
     } finally {
       setIsLoading(false);
